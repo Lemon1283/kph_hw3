@@ -1,0 +1,103 @@
+{
+  "info": {
+    "name": "ВышBuild",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "assignment",
+      "value": "HW1"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Сдать работу — выберите файл в Body",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/submissions",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "type": "text",
+              "value": "Иван Петров"
+            },
+            {
+              "key": "assignment",
+              "type": "text",
+              "value": "{{assignment}}"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": null
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const result = pm.response.json();",
+              "pm.test(\"Получен отчёт\", () => {",
+              "    pm.expect(result.success).to.be.a(\"boolean\");",
+              "    pm.expect(result.status).to.equal(result.success ? \"PASSED\" : \"FAILED\");",
+              "    pm.expect(result.id).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Сводка по заданию — Visualize",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/assignments/{{assignment}}/reports",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const result = pm.response.json();",
+              "pm.test(\"Число отчётов совпадает с итогом\", () => {",
+              "    pm.expect(result.reports.length).to.equal(result.total);",
+              "    pm.expect(result.passed + result.failed).to.equal(result.total);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    pm.visualizer.set(`<style>",
+              "body {font: 15px system-ui; color:#18324a; background:white; padding:16px}",
+              "table {border-collapse:collapse; width:100%; text-align:left}",
+              "th,td {padding:10px; border-bottom:1px solid #dfe5eb}",
+              "th {background:#f0f4f8}",
+              ".PASSED {color:#08744c}",
+              ".FAILED {color:#b82927}",
+              "</style>",
+              "<h2>ВышBuild · {{assignment}}</h2>",
+              "<p>Всего {{total}} · <b class=\"PASSED\">Успешно {{passed}}</b> · <b class=\"FAILED\">С ошибкой {{failed}}</b></p>",
+              "<table><tr><th>Студент</th><th>Файл</th><th>Статус</th><th>Результат проверки</th></tr>",
+              "{{#each reports}}",
+              "<tr><td>{{student}}</td><td>{{filename}}</td><td class=\"{{status}}\"><b>{{status}}</b></td><td>{{details}}</td></tr>",
+              "{{/each}}</table>`, result);",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
